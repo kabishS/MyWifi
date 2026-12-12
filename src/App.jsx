@@ -2,10 +2,12 @@ import { useState } from 'react'
 import useLocalStorage from './hooks/useLocalStorage'
 import WifiCard from './components/wifi/WifiCard'
 import AddWifiDialog from './components/wifi/AddWifiDialog'
-import { PlusIcon, WifiIcon } from './components/ui/icons'
+import { DownloadIcon, PlusIcon, WifiIcon } from './components/ui/icons'
+import { connectToWifi, isNativeAndroid } from './native/wifiConnector'
 
 const STORAGE_KEY = 'mywifi.networks'
 const CONNECTED_KEY = 'mywifi.connectedId'
+const APK_DOWNLOAD_URL = 'https://github.com/kabishS/MyWifi/releases/latest/download/my-wifi.apk'
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
 
@@ -13,7 +15,8 @@ export default function App() {
   const [networks, setNetworks, saveFailed] = useLocalStorage(STORAGE_KEY, [])
   const [connectedId, setConnectedId] = useLocalStorage(CONNECTED_KEY, null)
   const [adding, setAdding] = useState(false)
-  const [copyFeedback, setCopyFeedback] = useState(null)
+  const [statusFeedback, setStatusFeedback] = useState(null)
+  const isNative = isNativeAndroid()
 
   function addNetwork({ room, ssid, password }) {
     setNetworks((list) => {
@@ -23,20 +26,58 @@ export default function App() {
     setAdding(false)
   }
 
-  async function connectNetwork(network) {
-    setConnectedId(network.id)
+  async function copyPasswordFallback(password) {
     try {
-      await navigator.clipboard.writeText(network.password)
-      setCopyFeedback({ id: network.id, state: 'copied' })
+      await navigator.clipboard.writeText(password)
+      return true
     } catch {
-      setCopyFeedback({ id: network.id, state: 'failed' })
+      return false
     }
+  }
+
+  async function connectNetwork(network) {
+    try {
+      const result = await connectToWifi({ ssid: network.ssid, password: network.password })
+
+      if (!result.webOnly) {
+        if (result.connected) {
+          setConnectedId(network.id)
+          setStatusFeedback({
+            id: network.id,
+            type: 'success',
+            text: result.message || `Connecting to “${network.ssid}”.`,
+          })
+        } else {
+          setStatusFeedback({
+            id: network.id,
+            type: 'error',
+            text: result.message || `Could not connect to “${network.ssid}”.`,
+          })
+        }
+        return
+      }
+    } catch (err) {
+      setStatusFeedback({
+        id: network.id,
+        type: 'error',
+        text: err?.message || `Could not connect to “${network.ssid}”.`,
+      })
+      return
+    }
+
+    setConnectedId(network.id)
+    const copied = await copyPasswordFallback(network.password)
+    setStatusFeedback({
+      id: network.id,
+      type: copied ? 'success' : 'copy-failed',
+      text: copied ? `Password copied for “${network.ssid}”.` : '',
+    })
   }
 
   function removeNetwork(id) {
     setNetworks((list) => list.filter((n) => n.id !== id))
     if (connectedId === id) setConnectedId(null)
-    if (copyFeedback?.id === id) setCopyFeedback(null)
+    if (statusFeedback?.id === id) setStatusFeedback(null)
   }
 
   return (
@@ -73,13 +114,24 @@ export default function App() {
                 <WifiCard
                   network={network}
                   connected={connectedId === network.id}
-                  copyState={copyFeedback?.id === network.id ? copyFeedback.state : null}
+                  feedback={statusFeedback?.id === network.id ? statusFeedback : null}
+                  showQr={!isNative}
                   onConnect={() => connectNetwork(network)}
                   onRemove={() => removeNetwork(network.id)}
                 />
               </li>
             ))}
           </ul>
+        )}
+
+        {!isNative && (
+          <section className="apk-download" aria-label="Android app download">
+            <a className="btn btn--secondary btn--full apk-download__btn" href={APK_DOWNLOAD_URL}>
+              <DownloadIcon size={22} />
+              <span>Download APK</span>
+            </a>
+            <p className="apk-download__hint">Install the Android app to connect Wi-Fi directly.</p>
+          </section>
         )}
       </main>
 

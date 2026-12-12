@@ -3,9 +3,19 @@ import Button from '../ui/Button'
 import { WifiIcon } from '../ui/icons'
 import WifiQrCode from './WifiQrCode'
 
-export default function WifiCard({ network, connected, copyState, onConnect, onRemove }) {
+export default function WifiCard({ network, connected, feedback, showQr = true, onConnect, onRemove }) {
   const { number, room, ssid, password } = network
   const [confirmingRemove, setConfirmingRemove] = useState(false)
+
+  const statusText = feedback
+    ? feedback.type === 'copy-failed'
+      ? <>Could not copy automatically. Wi-Fi: {ssid} · Password: <span className="mono">{password}</span></>
+      : feedback.text
+    : connected
+      ? `Selected Wi-Fi: “${ssid}”.`
+      : null
+
+  const isError = feedback?.type === 'error' || feedback?.type === 'copy-failed'
 
   return (
     <article className={`wifi-card${connected ? ' wifi-card--connected' : ''}`}>
@@ -24,23 +34,18 @@ export default function WifiCard({ network, connected, copyState, onConnect, onR
         variant={connected ? 'secondary' : 'primary'}
         full
         onClick={onConnect}
-        aria-label={connected ? `Connected to Room ${number}, ${room}. Tap to copy password again.` : `Connect to Room ${number}, ${room}`}
+        aria-label={connected ? `Connected to Room ${number}, ${room}. Tap to reconnect.` : `Connect to Room ${number}, ${room}`}
       >
         {connected ? 'Connected' : 'Connect'}
       </Button>
 
-      {connected && (
-        <>
-          <p role="status" className={`wifi-card__status${copyState === 'failed' ? ' wifi-card__status--error' : ''}`}>
-            {copyState === 'copied'
-              ? `Password copied for “${ssid}”.`
-              : copyState === 'failed'
-                ? <>Could not copy automatically. Wi-Fi: {ssid} · Password: <span className="mono">{password}</span></>
-                : `Selected Wi-Fi: “${ssid}”.`}
-          </p>
-          <WifiQrCode ssid={ssid} password={password} />
-        </>
+      {statusText && (
+        <p role="status" className={`wifi-card__status${isError ? ' wifi-card__status--error' : ''}`}>
+          {statusText}
+        </p>
       )}
+
+      {connected && showQr && <WifiQrCode ssid={ssid} password={password} />}
 
       <div className="wifi-card__footer">
         {confirmingRemove ? (
