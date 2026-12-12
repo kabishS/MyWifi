@@ -1,22 +1,33 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import useLocalStorage from './hooks/useLocalStorage'
 import WifiCard from './components/wifi/WifiCard'
 import AddWifiDialog from './components/wifi/AddWifiDialog'
-import { DownloadIcon, PlusIcon, WifiIcon } from './components/ui/icons'
-import { connectToWifi, isNativeAndroid } from './native/wifiConnector'
+import { PlusIcon, WifiIcon } from './components/ui/icons'
+import { connectToWifi, onWifiLost } from './native/wifiConnector'
 
 const STORAGE_KEY = 'mywifi.networks'
 const CONNECTED_KEY = 'mywifi.connectedId'
-const APK_DOWNLOAD_URL = 'https://github.com/kabishS/MyWifi/releases/latest/download/my-wifi.apk'
+
+const DEFAULT_NETWORKS = [
+  { id: 'room-1', number: 1, room: 'OUR NET', ssid: 'OUR NET', password: 'dharun2622013' },
+  { id: 'room-2', number: 2, room: 'VPR STORE', ssid: 'VPR STORE', password: 'dharun2622013' },
+]
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
 
 export default function App() {
-  const [networks, setNetworks, saveFailed] = useLocalStorage(STORAGE_KEY, [])
+  const [networks, setNetworks, saveFailed] = useLocalStorage(STORAGE_KEY, DEFAULT_NETWORKS)
   const [connectedId, setConnectedId] = useLocalStorage(CONNECTED_KEY, null)
+  const [connectingId, setConnectingId] = useState(null)
   const [adding, setAdding] = useState(false)
   const [statusFeedback, setStatusFeedback] = useState(null)
-  const isNative = isNativeAndroid()
+
+  useEffect(() => {
+    return onWifiLost(({ ssid }) => {
+      setConnectedId(null)
+      setStatusFeedback({ id: null, type: 'error', text: `Disconnected from “${ssid}”.` })
+    })
+  }, [setConnectedId])
 
   function addNetwork({ room, ssid, password }) {
     setNetworks((list) => {
@@ -26,52 +37,39 @@ export default function App() {
     setAdding(false)
   }
 
-  async function copyPasswordFallback(password) {
-    try {
-      await navigator.clipboard.writeText(password)
-      return true
-    } catch {
-      return false
-    }
-  }
-
   async function connectNetwork(network) {
+    if (connectingId) return
+    setConnectingId(network.id)
+    setStatusFeedback({ id: network.id, type: 'info', text: `Connecting to “${network.ssid}”…` })
+
     try {
       const result = await connectToWifi({ ssid: network.ssid, password: network.password })
 
-      if (!result.webOnly) {
-        if (result.connected) {
-          setConnectedId(network.id)
-          setStatusFeedback({
-            id: network.id,
-            type: 'success',
-            text: result.message || `Connecting to “${network.ssid}”.`,
-          })
-        } else {
-          setStatusFeedback({
-            id: network.id,
-            type: 'error',
-            text: result.message || `Could not connect to “${network.ssid}”.`,
-          })
-        }
-        return
+      if (result.connected) {
+        setConnectedId(network.id)
+        setStatusFeedback({
+          id: network.id,
+          type: 'success',
+          text: result.message || `Connected to “${network.ssid}”.`,
+        })
+      } else {
+        if (connectedId === network.id) setConnectedId(null)
+        setStatusFeedback({
+          id: network.id,
+          type: 'error',
+          text: result.message || `Not able to find or connect to “${network.ssid}”.`,
+        })
       }
     } catch (err) {
+      if (connectedId === network.id) setConnectedId(null)
       setStatusFeedback({
         id: network.id,
         type: 'error',
-        text: err?.message || `Could not connect to “${network.ssid}”.`,
+        text: err?.message || `Not able to find or connect to “${network.ssid}”.`,
       })
-      return
+    } finally {
+      setConnectingId(null)
     }
-
-    setConnectedId(network.id)
-    const copied = await copyPasswordFallback(network.password)
-    setStatusFeedback({
-      id: network.id,
-      type: copied ? 'success' : 'copy-failed',
-      text: copied ? `Password copied for “${network.ssid}”.` : '',
-    })
   }
 
   function removeNetwork(id) {
@@ -114,8 +112,9 @@ export default function App() {
                 <WifiCard
                   network={network}
                   connected={connectedId === network.id}
+                  connecting={connectingId === network.id}
+                  disabled={connectingId !== null}
                   feedback={statusFeedback?.id === network.id ? statusFeedback : null}
-                  showQr={!isNative}
                   onConnect={() => connectNetwork(network)}
                   onRemove={() => removeNetwork(network.id)}
                 />
@@ -123,19 +122,9 @@ export default function App() {
             ))}
           </ul>
         )}
-
-        {!isNative && (
-          <section className="apk-download" aria-label="Android app download">
-            <a className="btn btn--secondary btn--full apk-download__btn" href={APK_DOWNLOAD_URL}>
-              <DownloadIcon size={22} />
-              <span>Download APK</span>
-            </a>
-            <p className="apk-download__hint">Install the Android app to connect Wi-Fi directly.</p>
-          </section>
-        )}
       </main>
 
-      <footer className="app-footer">v.0.01</footer>
+      <footer className="app-footer">v.0.02</footer>
 
       {adding && <AddWifiDialog onSave={addNetwork} onClose={() => setAdding(false)} />}
     </div>

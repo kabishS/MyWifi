@@ -132,21 +132,9 @@
 }
 .field__error svg { flex:none; margin-top:2px; }
 
-/* ---------- Card actions & QR ---------- */
-.wifi-qr {
-  margin-top:var(--space-4); padding:var(--space-4); border:1px solid var(--border);
-  border-radius:var(--radius-lg); background:var(--bg-subtle); text-align:center;
-}
-.wifi-qr__img { display:block; margin:0 auto; width:200px; height:200px; border-radius:var(--radius-md); background:#fff; }
-.wifi-qr__hint { margin:var(--space-3) 0 0; font-size:var(--text-base); color:var(--text-muted); overflow-wrap:anywhere; }
-.mono { font-family:var(--font-mono); letter-spacing:.02em; }
+/* ---------- Card actions ---------- */
 .confirm-actions { display:flex; gap:var(--space-3); }
 .confirm-actions .btn { flex:1; }
-
-/* ---------- APK download ---------- */
-.apk-download { margin-top:var(--space-6); text-align:center; }
-.apk-download__btn { gap:var(--space-2); text-decoration:none; }
-.apk-download__hint { margin:var(--space-2) 0 0; font-size:var(--text-base); color:var(--text-muted); }
 
 @media (min-width:576px) {
   .wifi-card { padding:var(--space-6); }

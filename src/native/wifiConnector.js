@@ -14,6 +14,14 @@ export async function connectToWifi({ ssid, password }) {
     connected: false,
     webOnly: true,
     ssid,
-    message: 'Web browser cannot switch Wi-Fi automatically.',
+    message: 'Real Wi-Fi switching requires the Android APK.',
+  }
+}
+
+export function onWifiLost(handler) {
+  if (!isNativeAndroid()) return () => {}
+  const listenerPromise = WifiConnector.addListener('wifiLost', handler)
+  return () => {
+    listenerPromise.then((handle) => handle.remove()).catch(() => {})
   }
 }

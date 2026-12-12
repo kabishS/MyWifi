@@ -58,7 +58,7 @@ jobs:
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.01
-          name: My Wi-Fi v.0.01 (Android APK)
+          tag_name: v0.02
+          name: My Wi-Fi v.0.02 (Android APK)
           files: my-wifi.apk
           make_latest: true
