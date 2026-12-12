@@ -132,7 +132,13 @@
 }
 .field__error svg { flex:none; margin-top:2px; }
 
-/* ---------- Card actions & utilities ---------- */
+/* ---------- Card actions & QR ---------- */
+.wifi-qr {
+  margin-top:var(--space-4); padding:var(--space-4); border:1px solid var(--border);
+  border-radius:var(--radius-lg); background:var(--bg-subtle); text-align:center;
+}
+.wifi-qr__img { display:block; margin:0 auto; width:200px; height:200px; border-radius:var(--radius-md); background:#fff; }
+.wifi-qr__hint { margin:var(--space-3) 0 0; font-size:var(--text-base); color:var(--text-muted); overflow-wrap:anywhere; }
 .mono { font-family:var(--font-mono); letter-spacing:.02em; }
 .confirm-actions { display:flex; gap:var(--space-3); }
 .confirm-actions .btn { flex:1; }

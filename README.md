@@ -16,6 +16,6 @@ This repository includes [`render.yaml`](./render.yaml) configured as a Render *
 - **Publish Directory:** `dist`
 
 ## Notes
-- **Connect** saves the selected room in `localStorage`, copies the Wi-Fi password to the clipboard, and marks the card as **Connected**. Web apps cannot switch a device's OS Wi-Fi network directly.
+- **Connect** saves the selected room in `localStorage`, copies the Wi-Fi password to the clipboard, marks the card as **Connected**, and displays a scannable Wi-Fi QR code (`WIFI:T:WPA;...`). Web apps cannot switch a device's OS Wi-Fi network directly.
 - Passwords are stored as plain text in this device’s browser `localStorage`. Use only on a personal device.
 - Colors, spacing and type live in `src/styles/tokens.css`.
