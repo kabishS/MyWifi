@@ -3,7 +3,6 @@ import useLocalStorage from './hooks/useLocalStorage'
 import WifiCard from './components/wifi/WifiCard'
 import AddWifiDialog from './components/wifi/AddWifiDialog'
 import { PlusIcon, WifiIcon } from './components/ui/icons'
-import { connectToWifi } from './native/wifiConnector'
 
 const STORAGE_KEY = 'mywifi.networks'
 const CONNECTED_KEY = 'mywifi.connectedId'
@@ -14,7 +13,7 @@ export default function App() {
   const [networks, setNetworks, saveFailed] = useLocalStorage(STORAGE_KEY, [])
   const [connectedId, setConnectedId] = useLocalStorage(CONNECTED_KEY, null)
   const [adding, setAdding] = useState(false)
-  const [statusFeedback, setStatusFeedback] = useState(null)
+  const [copyFeedback, setCopyFeedback] = useState(null)
 
   function addNetwork({ room, ssid, password }) {
     setNetworks((list) => {
@@ -24,58 +23,20 @@ export default function App() {
     setAdding(false)
   }
 
-  async function copyPasswordFallback(password) {
-    try {
-      await navigator.clipboard.writeText(password)
-      return true
-    } catch {
-      return false
-    }
-  }
-
   async function connectNetwork(network) {
-    try {
-      const result = await connectToWifi({ ssid: network.ssid, password: network.password })
-
-      if (!result.webOnly) {
-        if (result.connected) {
-          setConnectedId(network.id)
-          setStatusFeedback({
-            id: network.id,
-            type: 'success',
-            text: result.message || `Connecting to “${network.ssid}”.`,
-          })
-        } else {
-          setStatusFeedback({
-            id: network.id,
-            type: 'error',
-            text: result.message || `Could not connect to “${network.ssid}”.`,
-          })
-        }
-        return
-      }
-    } catch (err) {
-      setStatusFeedback({
-        id: network.id,
-        type: 'error',
-        text: err?.message || `Could not connect to “${network.ssid}”.`,
-      })
-      return
-    }
-
     setConnectedId(network.id)
-    const copied = await copyPasswordFallback(network.password)
-    setStatusFeedback({
-      id: network.id,
-      type: copied ? 'success' : 'copy-failed',
-      text: copied ? `Password copied for “${network.ssid}”.` : '',
-    })
+    try {
+      await navigator.clipboard.writeText(network.password)
+      setCopyFeedback({ id: network.id, state: 'copied' })
+    } catch {
+      setCopyFeedback({ id: network.id, state: 'failed' })
+    }
   }
 
   function removeNetwork(id) {
     setNetworks((list) => list.filter((n) => n.id !== id))
     if (connectedId === id) setConnectedId(null)
-    if (statusFeedback?.id === id) setStatusFeedback(null)
+    if (copyFeedback?.id === id) setCopyFeedback(null)
   }
 
   return (
@@ -112,7 +73,7 @@ export default function App() {
                 <WifiCard
                   network={network}
                   connected={connectedId === network.id}
-                  feedback={statusFeedback?.id === network.id ? statusFeedback : null}
+                  copyState={copyFeedback?.id === network.id ? copyFeedback.state : null}
                   onConnect={() => connectNetwork(network)}
                   onRemove={() => removeNetwork(network.id)}
                 />

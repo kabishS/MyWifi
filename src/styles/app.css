@@ -132,20 +132,8 @@
 }
 .field__error svg { flex:none; margin-top:2px; }
 
-/* ---------- Connect dialog ---------- */
-.detail { padding:var(--space-4); border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--bg-subtle); }
-.detail + .detail { margin-top:var(--space-3); }
-.detail__label { display:block; color:var(--text-muted); font-size:var(--text-base); }
-.detail__row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
-.detail__value { font-size:var(--text-xl); font-weight:600; overflow-wrap:anywhere; }
-.detail__value--mono { font-family:var(--font-mono); letter-spacing:.02em; }
-.hint { margin:var(--space-4) 0; color:var(--text-muted); }
-.dialog-actions { display:flex; flex-direction:column; gap:var(--space-3); }
-.status { margin:0; text-align:center; font-weight:600; color:var(--color-success-text); }
-.status:empty { display:none; }
-.status--error { color:var(--color-warning-text); }
-.danger-zone { margin-top:var(--space-6); padding-top:var(--space-4); border-top:1px solid var(--border); text-align:center; }
-.danger-zone p { margin:0 0 var(--space-3); font-weight:600; overflow-wrap:anywhere; }
+/* ---------- Card actions & utilities ---------- */
+.mono { font-family:var(--font-mono); letter-spacing:.02em; }
 .confirm-actions { display:flex; gap:var(--space-3); }
 .confirm-actions .btn { flex:1; }
 

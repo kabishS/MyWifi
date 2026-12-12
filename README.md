@@ -1,6 +1,6 @@
 # My Wi-Fi (PWA)
 
-Simple, large-text Wi-Fi list for elderly users. React + Vite, plain CSS, data stored in LocalStorage.
+Simple, large-text Wi-Fi list for elderly users. React + Vite, plain CSS, data stored in `localStorage`.
 
 ## Run
 ```bash
@@ -10,12 +10,12 @@ npm run build      # outputs dist/
 npm run preview    # test the production build + service worker
 ```
 
-## Install as an app
-Deploy the `dist/` folder over **HTTPS** (Netlify, Vercel, GitHub Pages, Firebase Hosting…).
-Then open it on the phone and choose **Add to Home Screen** (iOS Safari) or **Install app** (Chrome).
-Service workers and clipboard copy only work on HTTPS or `localhost`.
+## Deploy on Render
+This repository includes [`render.yaml`](./render.yaml) configured as a Render **Static Site**:
+- **Build Command:** `npm ci && npm run build`
+- **Publish Directory:** `dist`
 
 ## Notes
-- **Connect** shows the Wi-Fi name and password and copies the password. Web apps cannot join a Wi-Fi network by themselves.
-- Passwords are stored as plain text in this device’s browser storage. Use only on a personal device.
+- **Connect** saves the selected room in `localStorage`, copies the Wi-Fi password to the clipboard, and marks the card as **Connected**. Web apps cannot switch a device's OS Wi-Fi network directly.
+- Passwords are stored as plain text in this device’s browser `localStorage`. Use only on a personal device.
 - Colors, spacing and type live in `src/styles/tokens.css`.
