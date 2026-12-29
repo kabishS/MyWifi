@@ -27,19 +27,11 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Inject optional Wi-Fi password secret
-        env:
-          WIFI_SHARED_PASSWORD: ${{ secrets.WIFI_SHARED_PASSWORD }}
-        run: |
-          if [ -n "$WIFI_SHARED_PASSWORD" ]; then
-            echo "WIFI_SHARED_PASSWORD=$WIFI_SHARED_PASSWORD" > local.properties
-          fi
-
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build Shrunk APK
+        run: gradle assembleRelease --no-daemon
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk EasyControl.apk
+        run: cp app/build/outputs/apk/release/app-release.apk EasyControl.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -54,5 +46,5 @@ jobs:
           name: Easy Control APK
           body: |
             Install **EasyControl.apk** on Android 7.0+ (API 24+).
-            If no build-time password secret is configured, open the top-right gear icon inside the app once to save the Wi-Fi password privately.
+            Built with R8 code shrinking and resource shrinking for smaller APK size.
           files: EasyControl.apk
