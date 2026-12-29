@@ -20,6 +20,13 @@ data class WifiState(
     val ssid: String?
 )
 
+enum class RangeCheckResult {
+    IN_RANGE,
+    TOO_WEAK,
+    OUT_OF_RANGE,
+    UNKNOWN
+}
+
 /**
  * Handles real Android Wi-Fi status monitoring, Connect/Disconnect system controls,
  * and one-tap switching between configured room Wi-Fi networks using supported APIs.
@@ -178,6 +185,36 @@ class WifiController(
     }
 
     /**
+     * Checks whether the target Wi-Fi network is currently in range with strong enough signal
+     * before attempting to connect. Uses actual system scan results only.
+     */
+    @Suppress("DEPRECATION")
+    fun checkNetworkInRange(ssid: String, minRssiDbm: Int = MIN_CONNECT_RSSI_DBM): RangeCheckResult {
+        return try {
+            // Best-effort refresh (may be throttled by Android 9+).
+            wifiManager.startScan()
+            val results = wifiManager.scanResults ?: return RangeCheckResult.UNKNOWN
+            if (results.isEmpty()) return RangeCheckResult.UNKNOWN
+
+            val matching = results.filter {
+                cleanSsid(it.SSID)?.equals(ssid, ignoreCase = true) == true
+            }
+            if (matching.isEmpty()) return RangeCheckResult.OUT_OF_RANGE
+
+            val strongestRssi = matching.maxOf { it.level }
+            if (strongestRssi >= minRssiDbm) {
+                RangeCheckResult.IN_RANGE
+            } else {
+                RangeCheckResult.TOO_WEAK
+            }
+        } catch (_: SecurityException) {
+            RangeCheckResult.UNKNOWN
+        } catch (_: Exception) {
+            RangeCheckResult.UNKNOWN
+        }
+    }
+
+    /**
      * Connects to the specified room Wi-Fi network using supported Android APIs.
      */
     fun connectToNetwork(
@@ -313,5 +350,10 @@ class WifiController(
         } else {
             trimmed
         }
+    }
+
+    companion object {
+        // -75 dBm is a reliable, usable Wi-Fi range threshold.
+        const val MIN_CONNECT_RSSI_DBM = -75
     }
 }

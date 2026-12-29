@@ -49,6 +49,8 @@
     <string name="perm_open_settings">Open Setting</string>
 
     <string name="wifi_connecting_toast">Connecting to %s…</string>
+    <string name="wifi_out_of_range_toast">%s is out of range</string>
+    <string name="wifi_weak_signal_toast">%s signal is too weak</string>
     <string name="wifi_opening_panel_toast">Opening Wi-Fi…</string>
     <string name="wifi_missing_password_title">Connect to %s</string>
     <string name="wifi_missing_password_message">No password saved yet. Open phone Wi-Fi or tap the top-right gear.</string>

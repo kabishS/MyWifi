@@ -142,6 +142,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun connectToRoom(ssid: String) {
+        // 1. Check Wi-Fi range first before attempting to connect.
+        when (wifiController.checkNetworkInRange(ssid)) {
+            RangeCheckResult.OUT_OF_RANGE -> {
+                Toast.makeText(
+                    this,
+                    getString(R.string.wifi_out_of_range_toast, ssid),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return
+            }
+            RangeCheckResult.TOO_WEAK -> {
+                Toast.makeText(
+                    this,
+                    getString(R.string.wifi_weak_signal_toast, ssid),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return
+            }
+            RangeCheckResult.IN_RANGE, RangeCheckResult.UNKNOWN -> Unit
+        }
+
+        // 2. Get saved/preconfigured password (never displayed openly).
         val password = credentialStore.getPasswordForSsid(ssid)
         if (password.isNullOrEmpty()) {
             MaterialAlertDialogBuilder(this)
@@ -176,8 +198,11 @@ class MainActivity : AppCompatActivity() {
             },
             onUnavailable = {
                 runOnUiThread {
-                    Toast.makeText(this, R.string.wifi_failed_toast, Toast.LENGTH_SHORT).show()
-                    wifiController.openSystemWifiPanel(this)
+                    Toast.makeText(
+                        this,
+                        getString(R.string.wifi_out_of_range_toast, ssid),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         )
