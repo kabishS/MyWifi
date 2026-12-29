@@ -1,5 +1,6 @@
 package com.easycontrol.grandma
 
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -32,6 +33,16 @@ class WifiController(
     private val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private val connectivityManager =
         appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val devicePolicyManager =
+        appContext.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+
+    fun isDeviceOwner(): Boolean {
+        return try {
+            devicePolicyManager.isDeviceOwnerApp(appContext.packageName)
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     private var statusCallback: ConnectivityManager.NetworkCallback? = null
     private var requestedNetworkCallback: ConnectivityManager.NetworkCallback? = null
@@ -148,7 +159,7 @@ class WifiController(
      */
     @Suppress("DEPRECATION")
     fun toggleWifi(activityContext: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !isDeviceOwner()) {
             openSystemWifiPanel(activityContext)
             true
         } else {
@@ -175,6 +186,12 @@ class WifiController(
         onConnected: () -> Unit,
         onUnavailable: () -> Unit
     ) {
+        // In Device Owner mode (or on Android 9 and below), switch silently with no pop-up.
+        if (isDeviceOwner() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            connectLegacyWifi(ssid, password, onConnected, onUnavailable)
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             registerNetworkSuggestion(ssid, password)
             releaseRequestedNetwork()
