@@ -1,19 +1,28 @@
 package com.easycontrol.grandma
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.wifi.WifiConfiguration
+import android.net.wifi.WifiManager
+import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.easycontrol.grandma.databinding.ActivityMainBinding
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
@@ -21,6 +30,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var brightnessController: BrightnessController
     private var pendingBrightnessPercent: Int? = null
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            launchQrScanner()
+        } else {
+            Toast.makeText(this, R.string.camera_permission_needed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val qrScanLauncher = registerForActivityResult(ScanContract()) { result ->
+        val raw = result.contents ?: return@registerForActivityResult
+        handleScannedQr(raw)
+    }
 
     private val writeSettingsLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -45,7 +69,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnOpenWifi.setOnClickListener { view ->
             vibrate(view)
-            openWifiScanner()
+            startQrScanWithPermission()
         }
 
         binding.btnBrightnessLow.setOnClickListener { view ->
@@ -76,7 +100,101 @@ class MainActivity : AppCompatActivity() {
         brightnessController.stopObserving()
     }
 
-    private fun openWifiScanner() {
+    private fun startQrScanWithPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            launchQrScanner()
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchQrScanner() {
+        val options = ScanOptions().apply {
+            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+            setPrompt(getString(R.string.qr_prompt))
+            setBeepEnabled(true)
+            setOrientationLocked(true)
+        }
+        qrScanLauncher.launch(options)
+    }
+
+    private fun handleScannedQr(raw: String) {
+        val parsed = parseWifiQr(raw)
+        if (parsed == null) {
+            Toast.makeText(this, R.string.qr_not_wifi, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        Toast.makeText(this, getString(R.string.qr_connecting, parsed.ssid), Toast.LENGTH_SHORT)
+            .show()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Official Android 11+ system sheet that permanently saves a full-internet Wi-Fi network.
+            val builder = WifiNetworkSuggestion.Builder()
+                .setSsid(parsed.ssid)
+                .setIsHiddenSsid(parsed.hidden)
+            if (parsed.password.isNotEmpty() && !parsed.authType.equals("nopass", true)) {
+                builder.setWpa2Passphrase(parsed.password)
+            }
+            val list = arrayListOf(builder.build())
+            val intent = Intent(Settings.ACTION_WIFI_ADD_NETWORKS).apply {
+                putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, list)
+            }
+            try {
+                startActivity(intent)
+            } catch (_: Exception) {
+                openWifiPanel()
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val builder = WifiNetworkSuggestion.Builder()
+                .setSsid(parsed.ssid)
+                .setIsHiddenSsid(parsed.hidden)
+            if (parsed.password.isNotEmpty() && !parsed.authType.equals("nopass", true)) {
+                builder.setWpa2Passphrase(parsed.password)
+            }
+            try {
+                wifiManager.addNetworkSuggestions(listOf(builder.build()))
+            } catch (_: Exception) {
+            }
+            openWifiPanel()
+        } else {
+            connectLegacyWifi(parsed)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun connectLegacyWifi(wifi: ScannedWifi) {
+        try {
+            val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            if (!wifiManager.isWifiEnabled) {
+                wifiManager.isWifiEnabled = true
+            }
+            val config = WifiConfiguration().apply {
+                SSID = "\"${wifi.ssid}\""
+                hiddenSSID = wifi.hidden
+                if (wifi.password.isNotEmpty() && !wifi.authType.equals("nopass", true)) {
+                    preSharedKey = "\"${wifi.password}\""
+                } else {
+                    allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE)
+                }
+            }
+            val netId = wifiManager.addNetwork(config)
+            if (netId != -1) {
+                wifiManager.disconnect()
+                wifiManager.enableNetwork(netId, true)
+                wifiManager.reconnect()
+            } else {
+                openWifiPanel()
+            }
+        } catch (_: Exception) {
+            openWifiPanel()
+        }
+    }
+
+    private fun openWifiPanel() {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             Intent(Settings.Panel.ACTION_WIFI)
         } else {
@@ -85,11 +203,81 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(intent)
         } catch (_: Exception) {
-            try {
-                startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
-            } catch (_: Exception) {
+        }
+    }
+
+    private data class ScannedWifi(
+        val ssid: String,
+        val password: String,
+        val authType: String,
+        val hidden: Boolean
+    )
+
+    private fun parseWifiQr(raw: String): ScannedWifi? {
+        if (!raw.startsWith("WIFI:", ignoreCase = true)) return null
+        val body = raw.substring(5)
+
+        var ssid = ""
+        var password = ""
+        var authType = "WPA"
+        var hidden = false
+
+        val parts = splitUnescapedSemicolons(body)
+        for (part in parts) {
+            if (part.isEmpty()) continue
+            val colonIdx = part.indexOf(':')
+            if (colonIdx <= 0) continue
+            val key = part.substring(0, colonIdx).uppercase()
+            val value = unescapeQrValue(part.substring(colonIdx + 1))
+            when (key) {
+                "S" -> ssid = value
+                "P" -> password = value
+                "T" -> authType = value
+                "H" -> hidden = value.equals("true", ignoreCase = true)
             }
         }
+
+        return if (ssid.isNotEmpty()) ScannedWifi(ssid, password, authType, hidden) else null
+    }
+
+    private fun splitUnescapedSemicolons(input: String): List<String> {
+        val result = mutableListOf<String>()
+        val current = StringBuilder()
+        var escaped = false
+        for (ch in input) {
+            if (escaped) {
+                current.append(ch)
+                escaped = false
+            } else if (ch == '\\') {
+                current.append(ch)
+                escaped = true
+            } else if (ch == ';') {
+                result.add(current.toString())
+                current.setLength(0)
+            } else {
+                current.append(ch)
+            }
+        }
+        if (current.isNotEmpty()) {
+            result.add(current.toString())
+        }
+        return result
+    }
+
+    private fun unescapeQrValue(value: String): String {
+        val sb = StringBuilder()
+        var escaped = false
+        for (ch in value) {
+            if (escaped) {
+                sb.append(ch)
+                escaped = false
+            } else if (ch == '\\') {
+                escaped = true
+            } else {
+                sb.append(ch)
+            }
+        }
+        return sb.toString()
     }
 
     private fun applyBrightness(percent: Int) {

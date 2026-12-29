@@ -60,7 +60,7 @@
                     app:backgroundTint="@color/royal_blue"
                     app:cornerRadius="26dp"
                     app:elevation="4dp"
-                    app:icon="@drawable/ic_wifi_on"
+                    app:icon="@drawable/ic_qr_scanner"
                     app:iconGravity="textStart"
                     app:iconPadding="16dp"
                     app:iconSize="36dp"

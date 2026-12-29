@@ -2,7 +2,11 @@
 <resources>
     <string name="app_name">Easy Control</string>
 
-    <string name="btn_open_wifi">Wi-Fi</string>
+    <string name="btn_open_wifi">Scan Wi-Fi QR</string>
+    <string name="qr_prompt">Point camera at Wi-Fi QR code</string>
+    <string name="qr_not_wifi">Not a Wi-Fi QR code</string>
+    <string name="qr_connecting">Found %s</string>
+    <string name="camera_permission_needed">Allow camera to scan QR code</string>
 
     <string name="brightness_title">Mobile Brightness</string>
     <string name="brightness_current_format">%d%%</string>
