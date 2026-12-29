@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clean White & Royal-Blue Senior-Friendly Palette -->
+    <color name="royal_blue">#1D4ED8</color>
+    <color name="royal_blue_dark">#1E3A8A</color>
+    <color name="royal_blue_bright">#2563EB</color>
+    <color name="royal_blue_soft">#EFF6FF</color>
+    <color name="royal_blue_border">#BFDBFE</color>
+
+    <color name="bg_screen">#F4F7FC</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_surface_muted">#F1F5F9</color>
+
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <color name="status_connected">#15803D</color>
+    <color name="status_connected_bg">#DCFCE7</color>
+    <color name="status_disconnected">#B91C1C</color>
+    <color name="status_disconnected_bg">#FEE2E2</color>
+
+    <color name="divider_light">#E2E8F0</color>
+</resources>
