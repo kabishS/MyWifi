@@ -10,7 +10,6 @@ import android.net.NetworkRequest
 import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
-import android.net.wifi.WifiNetworkSpecifier
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.provider.Settings
@@ -216,6 +215,12 @@ class WifiController(
 
     /**
      * Connects to the specified room Wi-Fi network using supported Android APIs.
+     *
+     * Note: We intentionally avoid WifiNetworkSpecifier + bindProcessToNetwork on Android 10+
+     * because Android treats specifier connections as local/non-internet peer connections, which
+     * breaks normal internet access (YouTube, WhatsApp, Chrome). Instead, Device Owner / API < 29
+     * uses silent direct switching, and standard Android 10+ registers a persistent full-internet
+     * WifiNetworkSuggestion so the whole phone keeps working internet.
      */
     fun connectToNetwork(
         ssid: String,
@@ -223,54 +228,32 @@ class WifiController(
         onConnected: () -> Unit,
         onUnavailable: () -> Unit
     ) {
-        // In Device Owner mode (or on Android 9 and below), switch silently with no pop-up.
+        // In Device Owner mode (or on Android 9 and below), switch silently with full internet.
         if (isDeviceOwner() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             connectLegacyWifi(ssid, password, onConnected, onUnavailable)
             return
         }
 
+        // Standard Android 10+: register as a normal full-internet Wi-Fi suggestion.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            registerNetworkSuggestion(ssid, password)
             releaseRequestedNetwork()
-
-            val specifier = WifiNetworkSpecifier.Builder()
-                .setSsid(ssid)
-                .setWpa2Passphrase(password)
-                .build()
-
-            val request = NetworkRequest.Builder()
-                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                .setNetworkSpecifier(specifier)
-                .build()
-
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    try {
-                        connectivityManager.bindProcessToNetwork(network)
-                    } catch (_: Exception) {
-                    }
-                    onConnected()
-                }
-
-                override fun onUnavailable() {
-                    onUnavailable()
-                }
-            }
-
-            requestedNetworkCallback = callback
-            try {
-                connectivityManager.requestNetwork(request, callback)
-            } catch (_: Exception) {
+            val status = registerNetworkSuggestion(ssid, password)
+            if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS ||
+                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE
+            ) {
+                emitCurrentState()
+                onConnected()
+            } else {
                 onUnavailable()
             }
-        } else {
-            connectLegacyWifi(ssid, password, onConnected, onUnavailable)
         }
     }
 
-    private fun registerNetworkSuggestion(ssid: String, password: String) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        try {
+    private fun registerNetworkSuggestion(ssid: String, password: String): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_INTERNAL
+        }
+        return try {
             val suggestion = WifiNetworkSuggestion.Builder()
                 .setSsid(ssid)
                 .setWpa2Passphrase(password)
@@ -278,6 +261,7 @@ class WifiController(
                 .build()
             wifiManager.addNetworkSuggestions(listOf(suggestion))
         } catch (_: Exception) {
+            WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_INTERNAL
         }
     }
 
