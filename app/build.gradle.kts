@@ -1,30 +1,7 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
-
-val localProps = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        file.inputStream().use { load(it) }
-    }
-}
-
-fun escapeBuildConfigString(value: String): String {
-    return value.replace("\\", "\\\\").replace("\"", "\\\"")
-}
-
-val sharedWifiPassword = escapeBuildConfigString(
-    localProps.getProperty("WIFI_SHARED_PASSWORD", "")
-)
-val ourNetPassword = escapeBuildConfigString(
-    localProps.getProperty("WIFI_PASSWORD_OUR_NET", sharedWifiPassword)
-)
-val vprStorePassword = escapeBuildConfigString(
-    localProps.getProperty("WIFI_PASSWORD_VPR_STORE", sharedWifiPassword)
-)
 
 android {
     namespace = "com.easycontrol.grandma"
@@ -34,15 +11,10 @@ android {
         applicationId = "com.easycontrol.grandma"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        buildConfigField("String", "SSID_ROOM_1", "\"OUR NET\"")
-        buildConfigField("String", "SSID_ROOM_2", "\"VPR STORE\"")
-        buildConfigField("String", "WIFI_PASSWORD_ROOM_1", "\"$ourNetPassword\"")
-        buildConfigField("String", "WIFI_PASSWORD_ROOM_2", "\"$vprStorePassword\"")
     }
 
     buildTypes {
@@ -66,7 +38,6 @@ android {
 
     buildFeatures {
         viewBinding = true
-        buildConfig = true
     }
 }
 

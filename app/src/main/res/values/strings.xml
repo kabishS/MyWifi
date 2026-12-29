@@ -2,24 +2,8 @@
 <resources>
     <string name="app_name">Easy Control</string>
 
-    <!-- Wi-Fi Status Card -->
-    <string name="wifi_status_label">Wi-Fi Status</string>
-    <string name="wifi_connected">Connected</string>
-    <string name="wifi_disconnected">Not Connected</string>
-    <string name="wifi_connected_generic">Wi-Fi</string>
-    <string name="btn_connect_wifi">Connect</string>
-    <string name="btn_disconnect_wifi">Disconnect</string>
-    <string name="speed_download_label">Download</string>
-    <string name="speed_upload_label">Upload</string>
-    <string name="speed_zero">0.00 Mbps</string>
-    <string name="speed_format">%.2f Mbps</string>
+    <string name="btn_open_wifi">Wi-Fi</string>
 
-    <!-- Room Wi-Fi Buttons -->
-    <string name="room_1_title">Room 1 – OUR NET</string>
-    <string name="room_2_title">Room 2 – VPR STORE</string>
-    <string name="room_active">Connected</string>
-
-    <!-- Brightness Card -->
     <string name="brightness_title">Mobile Brightness</string>
     <string name="brightness_current_format">%d%%</string>
     <string name="brightness_low_num">1</string>
@@ -29,31 +13,8 @@
     <string name="brightness_high_num">10</string>
     <string name="brightness_high_label">Maximum</string>
 
-    <!-- Dialogs & Messages -->
-    <string name="setup_cd">Family Wi-Fi setup</string>
-    <string name="setup_title">Family Wi-Fi Setup</string>
-    <string name="setup_message">Save the Wi-Fi password once. It is never shown openly.</string>
-    <string name="setup_hint">Wi-Fi password</string>
-    <string name="setup_saved_status">Password saved.</string>
-    <string name="setup_not_saved_status">No password saved yet.</string>
-    <string name="setup_save">Save</string>
-    <string name="setup_open_wifi_settings">Open Phone Wi-Fi</string>
-    <string name="setup_clear">Clear</string>
-    <string name="setup_cancel">Cancel</string>
-    <string name="setup_saved_toast">Password saved</string>
-    <string name="setup_cleared_toast">Password cleared</string>
-    <string name="setup_empty_toast">Enter a password first</string>
-
     <string name="perm_brightness_title">Allow Brightness Control</string>
     <string name="perm_brightness_message">Turn on \"Allow modify system settings\" on the next screen.</string>
     <string name="perm_open_settings">Open Setting</string>
-
-    <string name="wifi_connecting_toast">Connecting to %s…</string>
-    <string name="wifi_out_of_range_toast">%s is out of range</string>
-    <string name="wifi_weak_signal_toast">%s signal is too weak</string>
-    <string name="wifi_opening_panel_toast">Opening Wi-Fi…</string>
-    <string name="wifi_missing_password_title">Connect to %s</string>
-    <string name="wifi_missing_password_message">No password saved yet. Open phone Wi-Fi or tap the top-right gear.</string>
-    <string name="wifi_failed_toast">Opening Wi-Fi…</string>
-    <string name="wifi_connected_to_toast">Connected to %s</string>
+    <string name="cancel">Cancel</string>
 </resources>
