@@ -234,18 +234,47 @@ class WifiController(
             return
         }
 
-        // Standard Android 10+: register as a normal full-internet Wi-Fi suggestion.
+        // Standard Android 10+: update suggestion priority and open system Wi-Fi panel
+        // if still connected to a different network, because Android blocks normal apps
+        // from forcing an immediate switch between full-internet Wi-Fi networks.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             releaseRequestedNetwork()
+            val otherSsid = if (ssid.equals(BuildConfig.SSID_ROOM_1, ignoreCase = true)) {
+                BuildConfig.SSID_ROOM_2
+            } else {
+                BuildConfig.SSID_ROOM_1
+            }
+            removeSuggestionForSsid(otherSsid)
             val status = registerNetworkSuggestion(ssid, password)
-            if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS ||
-                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE
-            ) {
+
+            val currentSsid = getCurrentWifiState().ssid
+            val alreadyOnTarget = isWifiConnected() &&
+                currentSsid.equals(ssid, ignoreCase = true)
+
+            if (alreadyOnTarget) {
                 emitCurrentState()
                 onConnected()
+            } else if (status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS ||
+                status == WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE
+            ) {
+                // Open the system Wi-Fi sheet so the user can tap the saved network once
+                // for an instant switch with full working internet and no password prompt.
+                openSystemWifiPanel(context)
             } else {
+                openSystemWifiPanel(context)
                 onUnavailable()
             }
+        }
+    }
+
+    private fun removeSuggestionForSsid(ssid: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        try {
+            val existing = WifiNetworkSuggestion.Builder()
+                .setSsid(ssid)
+                .build()
+            wifiManager.removeNetworkSuggestions(listOf(existing))
+        } catch (_: Exception) {
         }
     }
 
@@ -254,12 +283,14 @@ class WifiController(
             return WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_INTERNAL
         }
         return try {
-            val suggestion = WifiNetworkSuggestion.Builder()
+            val builder = WifiNetworkSuggestion.Builder()
                 .setSsid(ssid)
                 .setWpa2Passphrase(password)
                 .setIsAppInteractionRequired(false)
-                .build()
-            wifiManager.addNetworkSuggestions(listOf(suggestion))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                builder.setPriority(100)
+            }
+            wifiManager.addNetworkSuggestions(listOf(builder.build()))
         } catch (_: Exception) {
             WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_INTERNAL
         }
